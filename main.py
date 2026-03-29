@@ -20,48 +20,66 @@ print(f"Presiunea de colaps: {P_collapse/1e5:.6f} bar")
 
 def calculeaza_cilindru(r, deformare=0.0):
     theta = np.linspace(0, 2 * np.pi, 50)
-    # Cilindrul pe axa X (orizontal)
     x_vals = np.linspace(-inaltime/2, inaltime/2, 30)
-    theta_grid, x_grid = np.meshgrid(theta, x_vals)
+    theta_grid, x_grid = np.meshgrid(theta, x_vals)  # linia lipsa!
+    theta_grid = theta_grid + deformare * 0.2
 
-    # Strivire brusca - se aplica mai ales la mijloc
-    factor_x = np.exp(-10 * (x_grid / (inaltime/2))**2)
-    r_local = r * (1 - deformare * factor_x)
-    r_local = np.maximum(r_local, r * 0.05)
+    raza_y = r * (1 - deformare * 0.9)
+    raza_y = np.maximum(raza_y, r * 0.05)
+    raza_z = r * (1 - deformare * 0.3)
 
-    # Y si Z sunt axele cercului
-    y = r_local * np.cos(theta_grid)
-    z = r_local * np.sin(theta_grid)
+    imperfection = 0.08 * np.sin(3 * theta_grid)
+
+    y = (raza_y * (1 + deformare * imperfection)) * np.cos(theta_grid)
+    z = (raza_z * (1 + deformare * imperfection)) * np.sin(theta_grid)
 
     return x_grid, y, z
 
-    r_local = r * (1 - np.abs(cute))
-    r_local = np.maximum(r_local, r * 0.05)  # nu merge sub 0
+def calculeaza_capac(r, deformare, x_pos):
+    theta = np.linspace(0, 2 * np.pi, 50)
+    r_disc = np.linspace(0, 1, 20)
+    theta_d, r_d = np.meshgrid(theta, r_disc)
 
-    x = r_local * np.cos(theta_grid)
-    y = r_local * np.sin(theta_grid)
+    raza_y = np.maximum(r * (1 - deformare * 0.9), r * 0.05)
+    raza_z = r * (1 - deformare * 0.3)
 
-    # Inaltimea se comprima usor
-    z_final = z_grid * (1 - deformare * 0.3)
+    y = r_d * raza_y * np.cos(theta_d)
+    z = r_d * raza_z * np.sin(theta_d)
+    x = np.full_like(y, x_pos)
 
-    return x, y, z_final
+    return x, y, z
 
 # Frames animatie
 n_frames = 30
-raze = np.linspace(raza, raza * 0.1, n_frames)
+raze = raza * (1 - (np.linspace(0, 1, n_frames))**2)
 
+# Frame initial
 x0, y0, z0 = calculeaza_cilindru(raza)
+xc1, yc1, zc1 = calculeaza_capac(raza, 0.0, -inaltime/2)
+xc2, yc2, zc2 = calculeaza_capac(raza, 0.0,  inaltime/2)
+
 fig = go.Figure(data=[
-    go.Surface(x=x0, y=y0, z=z0, colorscale='Blues', showscale=False)
+    go.Surface(x=x0,  y=y0,  z=z0,  colorscale='Blues', showscale=False),
+    go.Surface(x=xc1, y=yc1, z=zc1, colorscale='Blues', showscale=False),
+    go.Surface(x=xc2, y=yc2, z=zc2, colorscale='Blues', showscale=False),
 ])
 
 frames = []
 for i, r in enumerate(raze):
     deformare = i / n_frames
-    x_f, y_f, z_f = calculeaza_cilindru(r, deformare)
+    if i > n_frames * 0.7:  # INAUNTRU buclei!
+        deformare *= 2
+    x_f,   y_f,   z_f   = calculeaza_cilindru(r, deformare)
+    xc1_f, yc1_f, zc1_f = calculeaza_capac(r, deformare, -inaltime/2)
+    xc2_f, yc2_f, zc2_f = calculeaza_capac(r, deformare,  inaltime/2)
     frames.append(go.Frame(data=[
-        go.Surface(x=x_f, y=y_f, z=z_f, colorscale='Blues', showscale=False)
+        go.Surface(x=x_f,   y=y_f,   z=z_f,   colorscale='Blues', showscale=False),
+        go.Surface(x=xc1_f, y=yc1_f, z=zc1_f, colorscale='Blues', showscale=False),
+        go.Surface(x=xc2_f, y=yc2_f, z=zc2_f, colorscale='Blues', showscale=False),
     ]))
+
+if i > n_frames * 0.7:
+    deformare *= 2
 
 fig.frames = frames
 
@@ -73,12 +91,11 @@ fig.update_layout(
                                    'transition': {'duration': 50}}])]
     )],
     scene=dict(
-    xaxis=dict(range=[-inaltime/2*1.2, inaltime/2*1.2], autorange=False),
-    yaxis=dict(range=[-raza*1.2, raza*1.2], autorange=False),
-    zaxis=dict(range=[-raza*1.2, raza*1.2], autorange=False)
-)
+        xaxis=dict(range=[-inaltime/2*1.2, inaltime/2*1.2], autorange=False),
+        yaxis=dict(range=[-raza*1.2, raza*1.2], autorange=False),
+        zaxis=dict(range=[-raza*1.2, raza*1.2], autorange=False)
     )
-
+)
 
 fig.write_html("cilindru.html")
 webbrowser.open("cilindru.html")
