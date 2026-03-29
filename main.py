@@ -18,23 +18,22 @@ P_collapse = (2.42 * E * (t / D)**2.5) / (
 print(f"\nPresiunea de colaps: {P_collapse/1e6:.6f} MPa")
 print(f"Presiunea de colaps: {P_collapse/1e5:.6f} bar")
 
-# Functie cilindru cu deformare
 def calculeaza_cilindru(r, deformare=0.0):
     theta = np.linspace(0, 2 * np.pi, 50)
-    z_vals = np.linspace(-inaltime/2, inaltime/2, 30)
-    theta_grid, z_grid = np.meshgrid(theta, z_vals)
+    # Cilindrul pe axa X (orizontal)
+    x_vals = np.linspace(-inaltime/2, inaltime/2, 30)
+    theta_grid, x_grid = np.meshgrid(theta, x_vals)
 
-    n_cute = 5  # cute pe circumferinta
+    # Strivire brusca - se aplica mai ales la mijloc
+    factor_x = np.exp(-10 * (x_grid / (inaltime/2))**2)
+    r_local = r * (1 - deformare * factor_x)
+    r_local = np.maximum(r_local, r * 0.05)
 
-    # Deformare mai mare la mijloc, mai mica la capete
-    factor_z = 1 - (z_grid / (inaltime/2))**2
+    # Y si Z sunt axele cercului
+    y = r_local * np.cos(theta_grid)
+    z = r_local * np.sin(theta_grid)
 
-    # Cute neregulate
-    cute = deformare * factor_z * (
-        0.6 * np.cos(n_cute * theta_grid) +
-        0.3 * np.cos(2 * n_cute * theta_grid) +
-        0.1 * np.cos(3 * theta_grid)
-    )
+    return x_grid, y, z
 
     r_local = r * (1 - np.abs(cute))
     r_local = np.maximum(r_local, r * 0.05)  # nu merge sub 0
@@ -74,11 +73,12 @@ fig.update_layout(
                                    'transition': {'duration': 50}}])]
     )],
     scene=dict(
-        xaxis=dict(range=[-raza*1.2, raza*1.2], autorange=False),
-        yaxis=dict(range=[-raza*1.2, raza*1.2], autorange=False),
-        zaxis=dict(range=[-inaltime/2*1.2, inaltime/2*1.2], autorange=False)
-    )
+    xaxis=dict(range=[-inaltime/2*1.2, inaltime/2*1.2], autorange=False),
+    yaxis=dict(range=[-raza*1.2, raza*1.2], autorange=False),
+    zaxis=dict(range=[-raza*1.2, raza*1.2], autorange=False)
 )
+    )
+
 
 fig.write_html("cilindru.html")
 webbrowser.open("cilindru.html")
