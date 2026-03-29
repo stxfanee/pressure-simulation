@@ -30,9 +30,17 @@ def calculeaza_cilindru(r, deformare=0.0):
 
     imperfection = 0.08 * np.sin(3 * theta_grid)
 
-    y = (raza_y * (1 + deformare * imperfection)) * np.cos(theta_grid)
-    z = (raza_z * (1 + deformare * imperfection)) * np.sin(theta_grid)
+    # Cute Yoshimura - romburi pe suprafata
+    n_axial = 4   # cute pe lungime
+    n_circ  = 6   # cute pe circumferinta
 
+    cute = deformare * r * 0.4 * (
+        np.sin(n_circ * theta_grid) *
+        np.sin(n_axial * np.pi * x_grid / inaltime)
+        )
+
+    y = (raza_y + cute) * np.cos(theta_grid)
+    z = (raza_z + cute) * np.sin(theta_grid)
     return x_grid, y, z
 
 def calculeaza_capac(r, deformare, x_pos):
